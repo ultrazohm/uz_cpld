@@ -88,6 +88,8 @@ def parser():
     actions = result.add_subparsers(dest='action')
     gui = actions.add_parser('programmer_gui', help='Open the optional desktop programmer')
     gui.add_argument('--check', action='store_true', help='Check Tk availability without opening a window')
+    from .programmer_web import add_arguments
+    add_arguments(actions.add_parser('programmer_web', help='Open the web programmer or describe its extension interface'))
     health = actions.add_parser('doctor', help='Verify programmer availability without accessing USB')
     health.add_argument('--programmer-backend', choices=('foss', 'diamond'), default='foss',
                         help='Default: foss (bundled patched openFPGALoader)')
@@ -137,6 +139,10 @@ def main(argv=None):
     if args and args[0] == '--programmer-worker':
         from .programmer.worker import serve
         return serve()
+    if args and args[0] == '--programmer-demo-worker':
+        from .programmer_web.demo import operate
+        from .programmer.worker import serve
+        return serve(operate)
     if args and args[0] == '--programmer-gui-worker':
         from .programmer_service import worker
         return worker(*args[1:])
@@ -146,6 +152,9 @@ def main(argv=None):
             settings.set_programmer(args[0].split('=', 1)[1])
             return 0
         options = cli.parse_args(args)
+        if options.action == 'programmer_web':
+            from .programmer_web import launch
+            return launch(options)
         from .programmer import Programmer
         output_stream = sys.stdout
         api = Programmer((options.workspace or settings.user_directory('data') / 'workspace'),

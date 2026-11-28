@@ -45,6 +45,11 @@ def smoke(python, gui=False):
             assert info['dependencies'] == ['certifi==2026.7.22']
             assert Path(info['loader']).is_relative_to(Path(info['package']).parent / 'bundled_tools')
             assert not Path(info['package']).is_relative_to(ROOT / 'cpld_toolchain')
+            from distribution.web_smoke import verify as verify_web
+            web = json.loads(cli('programmer_web', '--describe'))
+            assert web['application_version'] == info['user']
+            assert Path(web['asset_root']).is_relative_to(Path(info['package']).parent)
+            verify_web(web, env, root / 'web-demo-must-not-exist')
             assert info['user'] in cli('--version')
             assert info['user'] in run('-m', 'cpld_toolchain', '--version')
             assert run('-c', 'from cpld_toolchain import programmer_command; print(programmer_command())').strip() == 'ultrazohm-cpld-user'

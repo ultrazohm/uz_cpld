@@ -46,26 +46,41 @@ class BrowserTests(unittest.TestCase):
     def test_scan_and_reviewed_programming(self):
         self.page.locator('#scan').click()
         expect(self.page.locator('#devices')).to_contain_text('012BC043')
-        self.page.locator('#target').select_option('dslot')
-        expect(self.page.locator('#assignments select')).to_have_count(5)
-        self.page.locator('#prepare').click()
+        expect(self.page.locator('#assignments select')).to_have_count(6)
+        self.page.locator('#prepare-dslot').click()
         expect(self.page.locator('#review-dialog')).to_be_visible()
         expect(self.page.locator('#review-assignments .review-row')).to_have_count(5)
-        expect(self.page.locator('#execute')).to_be_disabled()
+        expect(self.page.locator('#execute')).to_be_enabled()
         self.assertFalse(any(j['action'] == 'execute' for j in self.session.jobs.values()))
-        self.page.locator('#physical-confirm').check()
         self.page.locator('#execute').click()
-        expect(self.page.locator('#devices tr')).to_have_count(5)
+        expect(self.page.locator('#devices tr')).to_have_count(6)
+        expect(self.page.locator('#devices')).to_contain_text('012BC043')
         expect(self.page.locator('#status')).to_contain_text('hardware was not accessed')
         self.assertEqual(sum(j['action'] == 'execute' for j in self.session.jobs.values()), 1)
 
-    def test_cancel_and_unvalidated_path_never_execute(self):
+    def test_close_and_reopen_preserves_programming_result(self):
+        self.page.locator('#prepare').click()
+        self.page.locator('#execute').click()
+        # Close after the host accepts the request, not merely after a click.
+        import time
+        for _ in range(100):
+            if any(j['action'] == 'execute' for j in self.session.jobs.values()):
+                break
+            time.sleep(0.01)
+        self.assertTrue(any(j['action'] == 'execute' for j in self.session.jobs.values()))
+        self.page.close()
+        self.page = self.browser.new_page()
+        self.page.on('pageerror', lambda error: self.errors.append(str(error)))
+        self.page.goto(f'http://127.0.0.1:{self.server.server_port}')
+        expect(self.page.locator('#status')).to_contain_text('hardware was not accessed')
+        expect(self.page.locator('#devices')).to_contain_text('012BC043')
+        self.assertEqual(sum(j['action'] == 'execute' for j in self.session.jobs.values()), 1)
+
+    def test_cancel_never_executes(self):
         self.page.locator('#prepare').click()
         expect(self.page.locator('#review-dialog')).to_be_visible()
         self.page.locator('#review-cancel').click()
-        self.page.locator('#firmware-path').fill('/different/unvalidated.zip')
-        self.page.locator('#prepare').click()
-        expect(self.page.locator('#status')).to_contain_text('Click Use ZIP')
+        expect(self.page.locator('#status')).to_have_text('Programming canceled.')
         self.assertFalse(any(j['action'] == 'execute' for j in self.session.jobs.values()))
 
     def test_download_and_save(self):
@@ -84,7 +99,7 @@ class BrowserTests(unittest.TestCase):
           document.body.style.setProperty('--vscode-button-background', '#334455');
         }""")
         self.assertEqual(self.page.locator('body').evaluate('(e) => getComputedStyle(e).backgroundColor'), 'rgb(17, 34, 51)')
-        self.assertEqual(self.page.locator('#firmware-path').evaluate('(e) => getComputedStyle(e).backgroundColor'), 'rgb(34, 51, 68)')
+        self.assertEqual(self.page.locator('#serial').evaluate('(e) => getComputedStyle(e).backgroundColor'), 'rgb(34, 51, 68)')
         self.assertEqual(self.page.locator('#prepare').evaluate('(e) => getComputedStyle(e).backgroundColor'), 'rgb(51, 68, 85)')
         self.page.evaluate("document.body.style.setProperty('--vscode-editor-background', '#f0e0d0')")
         self.assertEqual(self.page.locator('body').evaluate('(e) => getComputedStyle(e).backgroundColor'), 'rgb(240, 224, 208)')

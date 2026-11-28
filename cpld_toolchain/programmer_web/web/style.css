@@ -87,3 +87,21 @@ dialog::backdrop { background: #0008; }
 @media (max-width: 760px) { main { padding: 18px; } .columns { grid-template-columns: 1fr; gap: 0; } header { align-items: flex-start; } .section-heading { align-items: flex-start; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 .vscode-reduce-motion * { animation: none !important; }
+
+/* Match the compact Tk arrangement while keeping the host theme. */
+main { max-width: 1180px; padding: 12px; }
+header { margin-bottom: 12px; gap: 10px; }
+header h1 { flex: 1; font-size: 23px; }
+h2 { margin-bottom: 10px; }
+.columns { gap: 10px; }
+section { padding: 10px; margin-bottom: 10px; border: 1px solid var(--border); }
+.assignments { display: block; }
+.form-row { display: grid; grid-template-columns: 65px minmax(0,1fr); align-items: center; gap: 8px; margin-bottom: 6px; }
+.form-row label { margin: 0; }
+.actions { margin-top: 8px; }
+.operation-actions { margin-bottom: 8px; }
+.metadata { margin: 0 0 10px; }
+.status { margin: 0 0 8px; padding: 6px 8px; }
+footer.workspace { margin-top: 10px; padding: 6px 0; border: 0; }
+th, td { padding: 6px 8px; }
+@media (max-width: 920px) { .columns { grid-template-columns: 1fr; gap: 0; } }

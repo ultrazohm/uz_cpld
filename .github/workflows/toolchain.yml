@@ -67,6 +67,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  web-host:
+    name: Programmer web host (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test packaged discovery
+        run: python -m unittest cpld_toolchain.toolchain.tests.test_programmer_web -v
+      - name: Test browser transport
+        run: python -m unittest discover -s experiments/programmer_web/tests -p test_transport.py -v
+      - name: Test extension discovery and tab lifecycle
+        run: node --test experiments/programmer_web/tests/test_extension.cjs
+
   windows-python:
     runs-on: windows-latest
     timeout-minutes: 15

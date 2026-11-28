@@ -3,7 +3,7 @@ const vscode = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : nul
 const pending = new Map();
 let sequence = 0, logCount = 0;
 let context, busy = false, firmware = '', sha256 = '', catalog = {}, assignments = {}, release = '';
-let review = null, reviewRequest = null, published = [];
+let review = null, reviewRequest = null, published = [], target = 's3c';
 
 function log(text) {
   if (!text) return;
@@ -21,7 +21,7 @@ function setBusy(value) {
   busy = value;
   document.body.classList.toggle('busy', value);
   for (const control of document.querySelectorAll('main button, main input, main select')) control.disabled = value;
-  $('execute').disabled = value || !$('physical-confirm').checked || !review;
+  $('execute').disabled = value || !review;
   $('download').disabled = value || !$('published-release').value;
 }
 
@@ -44,7 +44,8 @@ async function api(path, body) {
 async function poll(id) {
   let cursor = 0;
   while (true) {
-    const job = await api(`/api/job?id=${encodeURIComponent(id)}&cursor=${cursor}`);
+    const job = vscode ? await host('job', {job: id, cursor}) :
+      await api(`/api/job?id=${encodeURIComponent(id)}&cursor=${cursor}`);
     job.events.forEach(event); cursor = job.cursor;
     if (job.done) {
       if (!job.result.ok) throw new Error(job.result.message);
@@ -54,6 +55,7 @@ async function poll(id) {
   }
 }
 async function host(type, data = {}) {
+  if (vscode && type === 'request') return (await poll((await host('start', data)).id)).result;
   if (vscode) return new Promise((resolve, reject) => {
     const id = ++sequence; pending.set(id, {resolve, reject}); vscode.postMessage({type, id, ...data});
   });
@@ -62,7 +64,7 @@ async function host(type, data = {}) {
   if (type === 'pick') {
     const path = window.pywebview?.api ? await window.pywebview.api.pick(data.kind) :
       window.prompt(data.kind === 'workspace' ? 'Local workspace directory' : 'Local firmware ZIP path',
-                    data.kind === 'workspace' ? context.workspace : $('firmware-path').value);
+                    data.kind === 'workspace' ? context.workspace : firmware);
     if (path && data.kind === 'workspace') return api('/api/workspace', {path});
     return {path};
   }
@@ -71,7 +73,7 @@ async function host(type, data = {}) {
 
 function selection(targetOnly = false) {
   const result = {release};
-  const target = $('target').value;
+
   if ((!targetOnly || target === 's3c') && assignments.s3c) result.s3c = assignments.s3c;
   if ((!targetOnly || target === 'dslot') && [1, 2, 3, 4, 5].some(i => assignments[i])) {
     result.slots = Object.fromEntries([1, 2, 3, 4, 5].map(i => [String(i), assignments[i] || '']));
@@ -80,7 +82,7 @@ function selection(targetOnly = false) {
 }
 function request(action, extra = {}) {
   const backend = $('backend').value;
-  return {action, backend, firmware, expected_sha256: sha256, target: $('target').value,
+  return {action, backend, firmware, expected_sha256: sha256, target: target,
     selection: selection(action === 'prepare'), serial: backend === 'foss' ? $('serial').value.trim() : null,
     cable: backend === 'foss' ? $('cable').value.trim() : null,
     probe_index: $('probe-index').value === '' ? null : Number($('probe-index').value),
@@ -88,9 +90,9 @@ function request(action, extra = {}) {
 }
 function persist() {
   vscode?.setState({workspace: context.workspace, release, assignments,
-    backend: $('backend').value, target: $('target').value});
+    backend: $('backend').value, target: target});
 }
-function invalidate() { review = null; reviewRequest = null; $('physical-confirm').checked = false; }
+function invalidate() { review = null; reviewRequest = null; }
 function options(select, values, selected, placeholder) {
   select.replaceChildren();
   if (placeholder) select.add(new Option(placeholder, ''));
@@ -98,44 +100,44 @@ function options(select, values, selected, placeholder) {
   select.value = values.includes(selected) ? selected : '';
 }
 function renderAssignments() {
-  const target = $('target').value;
-  $('target-label').textContent = target === 's3c' ? 'S3C controller' : 'D1–D5 slots';
-  const keys = target === 's3c' ? ['s3c'] : ['1', '2', '3', '4', '5'];
+
+  const keys = ['s3c', '1', '2', '3', '4', '5'];
   $('assignments').replaceChildren();
   for (const key of keys) {
     const field = document.createElement('div');
-    if (target === 's3c') field.className = 'single';
+    field.className = 'form-row';
     const label = document.createElement('label'); label.htmlFor = `program-${key}`;
-    label.textContent = key === 's3c' ? 'S3C program' : `D${key} program`;
+    label.textContent = key === 's3c' ? 'S3C' : `D${key}`;
     const select = document.createElement('select'); select.id = label.htmlFor;
-    options(select, catalog[release]?.[target] || [], assignments[key], 'Choose a program');
+    options(select, catalog[release]?.[key === 's3c' ? 's3c' : 'dslot'] || [], assignments[key], 'Choose a program');
     select.onchange = () => { assignments[key] = select.value; invalidate(); persist(); };
     field.append(label, select); $('assignments').append(field);
   }
 }
 function emptyDevices() {
   $('devices').replaceChildren();
-  const row = $('devices').insertRow(); const cell = row.insertCell();
-  cell.colSpan = 5; cell.className = 'empty'; cell.textContent = 'Scan or read identities to inspect the connected devices.';
+  for (const label of ['S3C', 'D1', 'D2', 'D3', 'D4', 'D5']) {
+    const row = $('devices').insertRow(); row.dataset.position = label;
+    for (const value of [label, '', '', '', '']) row.insertCell().textContent = value;
+  }
 }
 function showDevices(devices) {
-  $('devices').replaceChildren();
-  if (!devices.length) return emptyDevices();
   for (const device of devices) {
-    const row = $('devices').insertRow();
+    const label = device.label.replace('slot', 'D').replace('s3c', 'S3C');
+    const row = [...$('devices').rows].find(row => row.dataset.position === label);
+    if (!row) continue;
     const identity = device.identity;
-    const values = [device.label.replace('slot', 'D').replace('s3c', 'S3C'), device.idcode,
+    const values = [label, device.idcode,
       identity?.program || ('usercode' in device ? 'Unknown firmware' : '—'),
       identity ? `${identity.revision ?? '—'}${identity.known_build ? '' : ' (unknown build)'}` : '—', device.usercode || '—'];
-    for (const value of values) row.insertCell().textContent = value;
+    values.forEach((value, index) => { row.cells[index].textContent = value; });
   }
 }
 function apply(action, result) {
   if (['load', 'select', 'download'].includes(action)) {
     invalidate();
     firmware = result.firmware || ''; sha256 = result.sha256 || ''; catalog = result.cycles || {};
-    $('firmware-path').value = firmware;
-    $('firmware-detail').textContent = firmware ? `Commit ${(result.commit || 'unknown').slice(0, 12)} · SHA256 ${sha256.slice(0, 16)}…` : 'No firmware selected.';
+    $('firmware-detail').textContent = firmware ? `${firmware.split(/[\\/]/).pop()} · Commit ${(result.commit || 'unknown').slice(0, 12)}` : 'No firmware selected.';
     if (action === 'load') {
       const saved = result.selection || {};
       release = saved.release || Object.keys(catalog)[0] || '';
@@ -154,7 +156,7 @@ function apply(action, result) {
 async function run(action, extra = {}, snapshot = null) {
   if (busy) throw new Error('Wait for the active operation to finish.');
   setBusy(true); status(`${context.demo ? 'Demo · ' : ''}${({load: 'Loading workspace', scan: 'Scanning chain', identify: 'Reading identities',
-    prepare: 'Preparing programming review', execute: 'Programming and verifying Flash', download: 'Downloading firmware'})[action] || 'Working'}…`);
+    prepare: 'Validating firmware', execute: 'Programming and verifying Flash', download: 'Downloading firmware'})[action] || 'Working'}…`);
   try {
     const result = await host('request', {request: snapshot || request(action, extra)});
     apply(action, result); return result;
@@ -179,18 +181,15 @@ bind('workspace-pick', async () => {
   if (path) { context.workspace = path; $('workspace').textContent = path; invalidate(); emptyDevices(); await run('load'); }
 });
 bind('browse', async () => { const {path} = await host('pick', {kind: 'firmware'}); if (path) await run('select', {firmware: path}); });
-bind('select', () => {
-  if (!$('firmware-path').value.trim()) throw new Error('Choose a firmware ZIP first.');
-  return run('select', {firmware: $('firmware-path').value.trim()});
-});
-bind('scan', () => run('scan'));
-bind('identify', () => run('identify'));
+bind('scan', () => run('scan', {target: null}));
+bind('identify', () => run('identify', {target: 's3c'}));
+bind('identify-dslot', () => run('identify', {target: 'dslot'}));
 bind('save', async () => {
   if (await confirmAction('Save the displayed assignments to selection.toml? This replaces the saved assignments.', 'Save assignments')) await run('save', {override: true});
 });
-bind('prepare', async () => {
-  if (!firmware) throw new Error('Choose firmware before reviewing programming.');
-  if ($('firmware-path').value.trim() !== firmware) throw new Error('Click Use ZIP to validate the changed firmware path first.');
+async function program(chain) {
+  target = chain;
+  if (!firmware) throw new Error('Choose firmware before programming.');
   const snapshot = request('prepare');
   const prepared = await run('prepare', {}, snapshot);
   review = prepared; reviewRequest = snapshot;
@@ -202,16 +201,17 @@ bind('prepare', async () => {
     const name = document.createElement('span'); name.textContent = item.program;
     row.append(label, name); $('review-assignments').append(row);
   }
-  $('review-hashes').textContent = JSON.stringify(prepared.firmware, null, 2);
-  status('Review ready. Hardware has not been accessed.');
-  $('physical-confirm').checked = false; $('execute').disabled = true;
+  status('Confirm programming.');
+  $('execute').disabled = false;
   $('review-dialog').showModal(); $('review-cancel').focus();
-});
-bind('review-cancel', () => { $('review-dialog').close(); invalidate(); status('Review canceled. Hardware has not been accessed.'); });
+}
+bind('prepare', () => program('s3c'));
+bind('prepare-dslot', () => program('dslot'));
+bind('review-cancel', () => { $('review-dialog').close(); invalidate(); status('Programming canceled.'); });
 $('review-dialog').addEventListener('cancel', invalidate);
-$('physical-confirm').onchange = () => { $('execute').disabled = !$('physical-confirm').checked || busy || !review; };
+
 bind('execute', async () => {
-  if (!review || !$('physical-confirm').checked || busy) return;
+  if (!review || busy) return;
   const snapshot = {...reviewRequest, action: 'execute', plan_id: review.plan_id, review_sha256: review.review_sha256};
   $('review-dialog').close(); invalidate(); await run('execute', {}, snapshot);
 });
@@ -243,28 +243,28 @@ $('release').onchange = () => {
   for (const key of Object.keys(assignments)) if (!catalog[release]?.[key === 's3c' ? 's3c' : 'dslot']?.includes(assignments[key])) assignments[key] = '';
   renderAssignments(); persist();
 };
-$('firmware-path').addEventListener('input', invalidate);
-for (const id of ['target', 'backend', 'serial', 'cable', 'probe-index', 'device-id']) $(id).addEventListener('change', () => {
+for (const id of ['backend', 'serial', 'cable', 'probe-index', 'device-id']) $(id).addEventListener('change', () => {
   invalidate(); emptyDevices(); renderAssignments(); persist(); status('Connection changed. Scan to inspect this chain.');
 });
 
-function themeLabel() {
-  $('theme-label').textContent = vscode ? `VS Code theme · ${document.body.dataset.vscodeThemeId || 'active theme'}` : 'Standalone · system theme';
-}
-new MutationObserver(themeLabel).observe(document.body, {attributes: true, attributeFilter: ['data-vscode-theme-id', 'class']});
 async function initialize() {
   context = await host('init'); $('workspace').textContent = context.workspace; $('demo').hidden = !context.demo;
-  $('host-label').textContent = vscode ? 'VS Code · shared programmer API' : 'Standalone · shared programmer API';
-  themeLabel();
   const saved = vscode?.getState();
   if (saved?.workspace === context.workspace) {
-    $('backend').value = saved.backend || 'foss'; $('target').value = saved.target || 's3c';
+    $('backend').value = saved.backend || 'foss'; target = saved.target || 's3c';
   }
-  if (context.busy && context.active_job) {
-    setBusy(true); status('Reconnected to the running operation…');
-    try { const outcome = await poll(context.active_job); apply(outcome.action, outcome.result); }
+  emptyDevices();
+  let outcome, failure;
+  const previous = context.active_job || context.latest_job;
+  if (previous) {
+    setBusy(true); status('Reconnecting to the operation…');
+    try { outcome = await poll(previous); }
+    catch (error) { failure = error; }
     finally { setBusy(false); }
   }
   await run('load');
+  if (outcome) apply(outcome.action, outcome.result);
+  if (failure) { status(failure.message, true); log(failure.message + '\n'); }
+
 }
 initialize().catch(error => { status(error.message, true); log(error.stack + '\n'); });

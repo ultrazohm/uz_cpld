@@ -419,3 +419,6 @@ Enable ``deb-src`` for the same repositories as the installed binary packages be
 If the exact installed version has left the configured repositories, update the build environment to available versions and rebuild.
 The build deliberately fails instead of substituting a different source version.
 Source material increases download size but keeps redistribution self-contained.
+
+The package also includes an experimental browser GUI and a versioned VS Code
+host interface; see :doc:`programmer_web`. Tk remains available unchanged.

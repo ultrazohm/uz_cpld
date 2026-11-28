@@ -1,12 +1,12 @@
 # Programmer web GUI prototype
 
-An isolated experimental GUI. All files live in this directory; the existing
-toolchain, Tk GUI, packaging, and CI configuration are unchanged.
+A testing extension and checkout launchers for the packaged programmer web GUI.
+The frontend, demo implementation and browser host now live under
+`cpld_toolchain/programmer_web` and ship with `ultrazohm-cpld-user`.
+There is no frontend build step or npm dependency.
 
-The same HTML/CSS/JavaScript runs as an editor tab inside VS Code or as a
-standalone application. There is no frontend build step or npm dependency.
-Real operations use `cpld_toolchain.programmer.operate`; the prototype adds
-transport and presentation only.
+See [the integration contract](../../docs/programmer_web.rst) for adapting the
+UltraZohm extension in `ultrazohm_sw`. This repository does not change that extension.
 
 ## Try it without hardware
 
@@ -31,13 +31,17 @@ code --new-window --extensionDevelopmentPath="$PWD/experiments/programmer_web" "
 ```
 
 In that new window, run **UltraZohm: Open Programmer Demo** from the Command
-Palette. For real operations, use **UltraZohm: Open Programmer Preview**.
+Palette. For real operations, use **UltraZohm: Open Programmer in VS Code**.
 Close the existing programmer tab before switching between demo and real mode.
 
 Set `uzCpldPreview.pythonPath` to the Python executable in your toolchain
 environment if the default Python does not have the toolchain dependencies.
-The bridge locates this checkout automatically; a writable programmer workspace
-can be selected independently with **Change…**.
+For checkout development, also set `uzCpldPreview.sourceDirectory` to this
+repository's absolute path. Leave it empty to test an installed package: discovery
+runs outside the checkout. Both GUI modes default to the persistent user-data
+workspace, which can be changed with **Workspace**. **UltraZohm: Open Programmer**
+launches Tk through the same package's CLI. Reload the window when idle after
+updating packages; the selected installation is held for the host session.
 
 The UI uses the actual active VS Code theme's CSS variables for backgrounds,
 foregrounds, buttons, inputs, dropdowns, borders, links, and focus indicators.
@@ -45,17 +49,13 @@ Changing themes updates the existing view without a reload. It also uses VS
 Code's font, native file/folder dialogs, editor tab, progress indicator, and
 Output channel. It does not override VS Code's theme variables.
 
-This is a local UI extension because the USB probe is local. For SSH, WSL, and
-container workspaces, choose a **local** writable workspace and local firmware
-ZIP. Remote builds and transferring firmware from a remote workspace are not
-implemented in this prototype.
+This is a local UI extension because the USB probe is local. Remote SSH, WSL and container windows are rejected.
 
 ## Standalone desktop window
 
 Use Python with the existing toolchain dependencies and optional `pywebview`:
 
 ```sh
-python -m pip install pywebview
 python experiments/programmer_web/standalone.py --desktop --demo
 ```
 
@@ -78,10 +78,11 @@ and workspace paths; desktop mode provides native dialogs.
 
 - Load or change workspace; select and validate a ZIP; list/download published
   firmware, with testing releases explicitly selectable.
-- Choose a release and S3C or all five D-slot assignments; save assignments.
+- Choose a release with S3C and all five D-slot assignments visible together; save assignments.
 - Select FOSS/Diamond, serial/cable/probe index; scan and read identities.
-- Prepare a review with the API, display assignments/checksums, require physical
-  chain confirmation, and execute using the returned plan ID and checksum.
+- Program S3C or D-slots with one confirmation dialog, matching the Tk layout.
+  The API validates the selection internally and executes the confirmed plan
+  using its ID and checksum.
 - Driver setup on Windows; terminal instructions for Linux USB permissions.
 - Live diagnostic output, busy state, readback table, keyboard navigation, and
   responsive layout.
@@ -95,8 +96,7 @@ Closing the VS Code panel leaves an active operation running; completion is
 reported through VS Code and the Output channel. The standalone server likewise
 keeps jobs independent of a browser tab, and waits for an active worker on normal
 shutdown. There is deliberately no forced cancellation button for Flash writes.
-Surviving an editor/process crash and packaged installers are outside this
-prototype's scope.
+Surviving editor/process termination is outside this prototype's scope.
 
 ## Validation
 
@@ -123,3 +123,13 @@ The prototype was also exercised in an actual VS Code Extension Development
 Host: demo scan/programming completed, and changing between Default Light
 Modern, Default Dark Modern, and Default High Contrast updated the embedded
 page without recreating its JavaScript state.
+
+The extension does not bundle a second copy of the UI. It discovers assets and
+worker commands with `programmer_web --describe`. Closing and reopening its tab
+reconnects to the host-owned operation; it never retries programming.
+
+Run the dependency-free extension lifecycle tests with:
+
+```sh
+node --test experiments/programmer_web/tests/test_extension.cjs
+```

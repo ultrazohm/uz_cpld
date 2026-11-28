@@ -90,6 +90,10 @@ def smoke(executable):
                 if (result.returncode == 0) != success:
                     raise AssertionError(f'{arguments}: {result.returncode}\n{result.stdout}\n{result.stderr}')
                 return result.stdout + result.stderr
+            from distribution.web_smoke import verify as verify_web
+            web = json.loads(run('programmer_web', '--describe'))
+            assert Path(web['asset_root']).is_relative_to(executable.parent)
+            verify_web(web, env, root / 'web-demo-must-not-exist')
             run('--version')
             run('--help')
             info = json.loads((executable.parent / 'application.json').read_text())

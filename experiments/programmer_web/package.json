@@ -4,25 +4,51 @@
   "description": "Experimental programmer editor using the shared Python API.",
   "version": "0.0.1",
   "publisher": "ultrazohm-experiments",
-  "engines": { "vscode": "^1.90.0" },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
   "main": "./extension.js",
-  "extensionKind": ["ui"],
-  "categories": ["Other"],
+  "extensionKind": [
+    "ui"
+  ],
+  "categories": [
+    "Other"
+  ],
   "capabilities": {
-    "untrustedWorkspaces": { "supported": false },
-    "virtualWorkspaces": { "supported": false }
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
   },
   "contributes": {
     "commands": [
-      { "command": "uzCpldPreview.open", "title": "UltraZohm: Open Programmer Preview" },
-      { "command": "uzCpldPreview.demo", "title": "UltraZohm: Open Programmer Demo" }
+      {
+        "command": "uzCpldPreview.open",
+        "title": "UltraZohm: Open Programmer in VS Code"
+      },
+      {
+        "command": "uzCpldPreview.demo",
+        "title": "UltraZohm: Open Programmer Demo"
+      },
+      {
+        "command": "uzCpldPreview.standalone",
+        "title": "UltraZohm: Open Programmer"
+      }
     ],
     "configuration": {
       "title": "UltraZohm Programmer Preview",
       "properties": {
         "uzCpldPreview.pythonPath": {
-          "type": "string", "default": "",
+          "type": "string",
+          "default": "",
           "description": "Local Python executable with cpld_toolchain installed. Empty uses python3 on Linux/macOS or python on Windows."
+        },
+        "uzCpldPreview.sourceDirectory": {
+          "type": "string",
+          "default": "",
+          "description": "Development only: uz_cpld checkout used for package discovery. Leave empty to test the installed package."
         }
       }
     }

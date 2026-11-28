@@ -9,7 +9,8 @@ data = root / 'cpld_toolchain/programmer_helper'
 with_gui = os.environ.get('UZ_CPLD_BUILD_GUI', '1') == '1'
 a = Analysis(
     [str(Path(SPECPATH) / 'entry.py')], pathex=[str(root)],
-    datas=[(str(root / 'cpld_toolchain/windows_driver_pin.json'), 'cpld_toolchain'),(str(data / 'templates'), 'cpld_toolchain/programmer_helper/templates'),
+    datas=[(str(root / 'cpld_toolchain/programmer_web/web'), 'cpld_toolchain/programmer_web/web'),
+           (str(root / 'cpld_toolchain/windows_driver_pin.json'), 'cpld_toolchain'),(str(data / 'templates'), 'cpld_toolchain/programmer_helper/templates'),
            (str(data / 'selection.example.toml'), 'cpld_toolchain/programmer_helper'),
            (str(data / 'diamond_program.sh'), 'cpld_toolchain/programmer_helper'),
            (str(root / 'cpld_toolchain/toolchain/foss/openfpgaloader.json'), 'cpld_toolchain/toolchain/foss'),

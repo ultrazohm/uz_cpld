@@ -32,7 +32,7 @@ interrupt work. There is no detached service.
 external dependencies. Those dependencies are not installed by this package.
 
 Integration into the UltraZohm extension
----------------------------------------
+----------------------------------------
 
 All production extension changes belong in ``ultrazohm_sw``. This repository
 provides the package interface and a testing extension in
@@ -74,7 +74,7 @@ installation descriptor for its extension-host session; reload the window when
 idle after updating the package.
 
 Loading the view
-~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~
 
 Create a ``WebviewPanel`` with scripts enabled and ``localResourceRoots`` limited
 to ``asset_root``. Read ``entry`` as UTF-8 and replace these template markers:
@@ -93,7 +93,7 @@ trusted local Windows/Linux windows. Reject remote SSH, WSL and devcontainer
 sessions until local USB ownership and file transfer are explicitly supported.
 
 Webview host protocol, version 1
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Each frontend request has ``type`` and a view-local numeric ``id``. Reply to that
 same view with ``{type: "response", id, ok: true, result: ...}`` or

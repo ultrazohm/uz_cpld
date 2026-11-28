@@ -20,7 +20,7 @@ def smoke(python, gui=False):
     fixture.setUp()
     try:
         with tempfile.TemporaryDirectory(prefix='uz installed wheel ') as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             env = dict(os.environ, PYTHONPATH='', UZ_CPLD_DATA_DIR=str(root / 'data'),
                        UZ_CPLD_CONFIG_DIR=str(root / 'config'))
             for key in ('CPLD_BUNDLED_TOOLS', 'CPLD_OPENFPGALOADER', 'CPLD_DRIVER_HELPER',

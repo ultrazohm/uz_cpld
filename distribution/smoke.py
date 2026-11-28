@@ -74,7 +74,7 @@ def smoke(executable):
     fixture.setUp()
     try:
         with tempfile.TemporaryDirectory(prefix='uz standalone smoke ') as temporary, ExitStack() as stack:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             executable = stack.enter_context(readonly_application(executable, root / 'read only application', fixture.zip))
             env = dict(os.environ, UZ_CPLD_CONFIG_DIR=str(root / 'config'), UZ_CPLD_DATA_DIR=str(root / 'data'),
                        PYTHONPATH='', PATH=os.environ.get('SystemRoot', 'C:\\Windows') + '\\System32' if os.name == 'nt' else '/usr/bin:/bin')

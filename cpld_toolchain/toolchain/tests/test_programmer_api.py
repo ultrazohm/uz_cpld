@@ -1,5 +1,6 @@
 """Public API contracts independent of Tk and command-line argument parsing."""
 from contextlib import redirect_stdout
+import os
 import io
 import json
 from pathlib import Path
@@ -15,6 +16,12 @@ from cpld_toolchain.programmer_helper.tests import test_release as fixtures
 
 class ProgrammerAPITests(unittest.TestCase):
     def setUp(self):
+        # Hardware operations take the per-user hardware lock; never touch the real user directory.
+        data = tempfile.TemporaryDirectory()
+        self.addCleanup(data.cleanup)
+        isolated = patch.dict(os.environ, UZ_CPLD_DATA_DIR=data.name)
+        isolated.start()
+        self.addCleanup(isolated.stop)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()

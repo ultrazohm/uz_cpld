@@ -1,5 +1,6 @@
 """Driver commands must select exactly one interface and never mutate on errors."""
 from contextlib import nullcontext, redirect_stdout
+import os
 import hashlib
 import io
 import json
@@ -26,6 +27,14 @@ def result(code=0, stdout=''):
 
 
 class DriverSetupTests(unittest.TestCase):
+    def setUp(self):
+        # Hardware operations take the per-user hardware lock; never touch the real user directory.
+        data = tempfile.TemporaryDirectory()
+        self.addCleanup(data.cleanup)
+        isolated = patch.dict(os.environ, UZ_CPLD_DATA_DIR=data.name)
+        isolated.start()
+        self.addCleanup(isolated.stop)
+
     def test_selection_requires_unique_connected_instance(self):
         self.assertEqual(driver_setup.select([device()]), device())
         self.assertEqual(driver_setup.select([device(), device(identifier=OTHER)], ID.lower()), device())

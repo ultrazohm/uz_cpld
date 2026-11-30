@@ -18,6 +18,12 @@ from cpld_toolchain.toolchain.buildsystem.model import BuildError
 
 class ProgrammerServiceTests(unittest.TestCase):
     def setUp(self):
+        # Hardware operations take the per-user hardware lock; never touch the real user directory.
+        data = tempfile.TemporaryDirectory()
+        self.addCleanup(data.cleanup)
+        isolated = patch.dict(os.environ, UZ_CPLD_DATA_DIR=data.name)
+        isolated.start()
+        self.addCleanup(isolated.stop)
         self.fixture = fixtures.ReleaseTests()
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)

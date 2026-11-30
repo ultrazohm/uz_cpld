@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="__CSP__">
+  <meta name="programmer-token" content="__TOKEN__">
+  <link rel="stylesheet" href="__STYLE__">
+  <title>UltraZohm CPLD programmer</title>
+</head>
+<body>
+<main>
+  <header><h1>UltraZohm CPLD programmer</h1><span id="demo" class="badge" hidden>DEMO · NO HARDWARE</span><button id="reload" class="secondary">Reload</button></header>
+  <div class="columns">
+    <section aria-labelledby="probe-title">
+      <h2 id="probe-title">1 Setup</h2>
+      <div class="form-row"><label for="backend">Backend</label><select id="backend"><option value="foss">foss</option><option value="diamond">diamond</option></select></div>
+      <div class="actions"><button id="drivers" class="secondary">Setup drivers</button></div>
+      <details><summary>Probe options</summary><div class="two-fields">
+        <div><label for="serial">USB serial</label><input id="serial" placeholder="Default probe"></div>
+        <div><label for="probe-index">Probe index</label><input id="probe-index" type="number" min="0" step="1" placeholder="Default"></div>
+        <div><label for="cable">FOSS cable</label><input id="cable" placeholder="Default cable"></div>
+        <div><label for="device-id">Driver device ID</label><input id="device-id" placeholder="Automatic"></div>
+      </div></details>
+    </section>
+    <section aria-labelledby="firmware-title">
+      <h2 id="firmware-title">2 Firmware</h2>
+      <p id="firmware-detail" class="metadata">No firmware selected.</p>
+      <div class="actions"><button id="browse" class="secondary">Choose ZIP</button><button id="releases" class="secondary">Download</button></div>
+    </section>
+  </div>
+  <section aria-labelledby="assign-title">
+    <h2 id="assign-title">3 Program</h2>
+    <div class="form-row"><label for="release">Release</label><select id="release"><option value="">Select firmware first</option></select></div>
+    <div id="assignments" class="assignments"></div>
+    <div class="actions end"><button id="save" class="secondary">Save assignments</button></div>
+  </section>
+  <div class="actions operation-actions"><button id="scan" class="secondary">Scan</button><button id="identify" class="secondary">Identify S3C</button><button id="prepare">Program S3C</button><button id="identify-dslot" class="secondary">Identify D-slots</button><button id="prepare-dslot">Program D-slots</button></div>
+  <p class="muted">S3C: blue LED on · D-slot: green LED on</p>
+  <section aria-label="Device readback">
+    <div class="status" role="status" aria-live="polite"><span id="status-dot"></span><span id="status">Loading workspace…</span></div>
+    <div class="table-scroll"><table><thead><tr><th>Position</th><th>Device ID</th><th>Installed program</th><th>Revision</th><th>USERCODE</th></tr></thead><tbody id="devices"></tbody></table></div>
+  </section>
+  <details class="logs" id="log-panel"><summary>Operation log <span id="log-count" class="muted">0 entries</span></summary><pre id="log" tabindex="0" aria-label="Operation log"></pre></details>
+  <footer class="workspace"><code id="workspace">Loading…</code><button id="workspace-pick" class="secondary">Workspace</button></footer>
+</main>
+<dialog id="review-dialog" aria-labelledby="review-title"><div class="dialog-body"><h2 id="review-title">Program Flash?</h2><p id="review-meta"></p><div id="review-assignments"></div><p>Confirm the physical JTAG access state. This erases, programs and verifies Flash.</p><div class="actions end"><button id="review-cancel" class="secondary">Cancel</button><button id="execute">Program Flash</button></div></div></dialog>
+<dialog id="release-dialog" aria-labelledby="download-title"><div class="dialog-body"><h2 id="download-title">Download firmware</h2><p class="muted">Published firmware from ultrazohm/uz_cpld.</p><label class="check"><input type="checkbox" id="testing"> Include testing prereleases</label><label for="published-release">Version</label><select id="published-release"></select><div class="actions end"><button id="download-cancel" class="secondary">Cancel</button><button id="download">Download & select</button></div></div></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-body"><h2 id="confirm-title">Confirm action</h2><p id="confirm-text"></p><div class="actions end"><button id="confirm-no" class="secondary">Cancel</button><button id="confirm-yes">Continue</button></div></div></dialog>
+<script type="module" nonce="__NONCE__" src="__SCRIPT__"></script>
+</body>
+</html>

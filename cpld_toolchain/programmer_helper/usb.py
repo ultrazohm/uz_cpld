@@ -5,7 +5,8 @@ from contextlib import contextmanager, ExitStack
 import ctypes as C
 from ctypes.util import find_library
 from dataclasses import dataclass
-from cpld_toolchain.toolchain.locking import file_lock, lock_directory
+from cpld_toolchain.toolchain.locking import file_lock
+from cpld_toolchain.toolchain.hardware_locks import lock_directory
 import os
 from pathlib import Path
 import signal

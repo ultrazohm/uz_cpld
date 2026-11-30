@@ -6,7 +6,7 @@ import tempfile
 
 from .. import workspace
 from ..toolchain.buildsystem.model import BuildError, read_toml
-from cpld_toolchain.toolchain.locking import hardware_operation
+from cpld_toolchain.toolchain.hardware_locks import hardware_operation
 
 
 def catalog(path):

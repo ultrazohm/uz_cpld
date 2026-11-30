@@ -16,7 +16,7 @@ def main(argv=None):
     parser.add_argument('--session', type=Path, required=True, metavar='WORKSPACE')
     args = parser.parse_args(argv)
     from ..toolchain.buildsystem.model import BuildError
-    from ..toolchain.locking import session_lock
+    from ..toolchain.hardware_locks import session_lock
     lock = session_lock(args.session)
     try:
         lock.__enter__()

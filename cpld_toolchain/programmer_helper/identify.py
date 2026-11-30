@@ -14,7 +14,7 @@ from cpld_toolchain.toolchain.buildsystem.workflow import workspace_lock, write_
 from .helper import DEFAULT_DIAMOND_PORT
 from .usb import diamond_usb
 from .diamond import command as diamond_command, environment as diamond_environment
-from cpld_toolchain.toolchain.locking import hardware_operation
+from cpld_toolchain.toolchain.hardware_locks import hardware_operation
 
 
 def preflight(backend, cable=None, serial=None, probe_index=None):

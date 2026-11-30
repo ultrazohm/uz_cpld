@@ -671,7 +671,7 @@ def main(argv=None, *, standalone=False):
             return 0
         directory = args.workspace or (settings.user_directory('data') / 'workspace' if standalone else repository_root())
         from .toolchain.buildsystem.model import BuildError
-        from .toolchain.locking import session_lock
+        from .toolchain.hardware_locks import session_lock
         try:
             session = session_lock(directory)
             session.__enter__()

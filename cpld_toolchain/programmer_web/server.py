@@ -156,7 +156,7 @@ def serve(args):
     session = Session(args.workspace or describe()['workspace'], args.demo)
     from contextlib import nullcontext
     from ..toolchain.buildsystem.model import BuildError
-    from ..toolchain.locking import session_lock
+    from ..toolchain.hardware_locks import session_lock
     # Demo sessions never touch the workspace; real sessions exclude other UIs.
     lock = nullcontext() if args.demo else session_lock(session.workspace)
     try:

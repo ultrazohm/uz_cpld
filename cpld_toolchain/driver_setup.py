@@ -11,7 +11,7 @@ import sys
 
 from . import external, tools, repository_root
 from .toolchain.buildsystem.model import BuildError
-from cpld_toolchain.toolchain.locking import hardware_operation
+from cpld_toolchain.toolchain.hardware_locks import hardware_operation
 
 CAPABILITY = 'uz-cpld-driver-helper 3'
 ACTIONS = ('setup_foss_drivers', 'setup_diamond_driver')

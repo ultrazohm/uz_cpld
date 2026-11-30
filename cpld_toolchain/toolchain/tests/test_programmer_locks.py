@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from cpld_toolchain.toolchain import locking
+from cpld_toolchain.toolchain import hardware_locks as locking
 from cpld_toolchain.toolchain.buildsystem.model import BuildError
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,7 +45,7 @@ class ProgrammerLockTests(unittest.TestCase):
             self.assertEqual(locking.lock_directory(), self.root / 'data' / 'locks')
 
     def test_hardware_lock_excludes_other_processes_and_is_reentrant(self):
-        script = ('import sys\nfrom cpld_toolchain.toolchain.locking import hardware_lock\n'
+        script = ('import sys\nfrom cpld_toolchain.toolchain.hardware_locks import hardware_lock\n'
                   'with hardware_lock():\n    print("held", flush=True)\n    sys.stdin.read()\n')
         child = subprocess.Popen([sys.executable, '-c', script], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  text=True, env=self.env, cwd=ROOT)

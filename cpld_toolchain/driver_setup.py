@@ -11,11 +11,13 @@ import sys
 
 from . import external, tools, repository_root
 from .toolchain.buildsystem.model import BuildError
+from cpld_toolchain.toolchain.locking import hardware_operation
 
 CAPABILITY = 'uz-cpld-driver-helper 3'
 ACTIONS = ('setup_foss_drivers', 'setup_diamond_driver')
 
 
+@hardware_operation
 def setup_default(*, device_id=None):
     """Explicit host setup; never called by package installation."""
     if sys.platform == 'win32':
@@ -117,6 +119,7 @@ def select(rows, device_id=None):
     return rows[0]
 
 
+@hardware_operation
 def setup(action, *, device_id=None, report=None):
     if sys.platform != 'win32':
         raise BuildError('Driver switching is supported on native Windows only. Linux uses its existing USB permission setup.')

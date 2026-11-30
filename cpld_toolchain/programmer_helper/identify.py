@@ -14,6 +14,7 @@ from cpld_toolchain.toolchain.buildsystem.workflow import workspace_lock, write_
 from .helper import DEFAULT_DIAMOND_PORT
 from .usb import diamond_usb
 from .diamond import command as diamond_command, environment as diamond_environment
+from cpld_toolchain.toolchain.locking import hardware_operation
 
 
 def preflight(backend, cable=None, serial=None, probe_index=None):
@@ -169,6 +170,7 @@ def detect_chain(root, backend, cable, serial, probe_index, directory):
     raise BuildError('Could not discover S3C or D-slot JTAG chain. Check physical JTAG access. ' + '; '.join(failures))
 
 
+@hardware_operation
 def identify(root, chain=None, backend='diamond', cable=None, serial=None, probe_index=None, *, output=None, registry=None, firmware=None):
     manifest = None
     evidence = {}

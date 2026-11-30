@@ -11,15 +11,19 @@ def describe():
         application = [executable]
         worker = [executable, '--programmer-worker']
         demo_worker = [executable, '--programmer-demo-worker']
+        hold = [executable, '--programmer-hold']
     else:
         application = [sys.executable, '-m', 'cpld_toolchain.user']
         worker = [sys.executable, '-u', '-m', 'cpld_toolchain.programmer', '--stdio']
         demo_worker = [sys.executable, '-u', '-m', 'cpld_toolchain.programmer_web', '--demo-worker']
+        hold = [sys.executable, '-u', '-m', 'cpld_toolchain.programmer.hold']
     return dict(host_protocol=1, worker_protocol=1, application_version=__version__,
                 asset_root=str(Path(__file__).resolve().parent / 'web'), entry='index.html',
                 workspace=str((settings.user_directory('data') / 'workspace').resolve()),
                 command_cwd=str(Path(__file__).resolve().parents[2]),
-                application_command=application, worker_command=worker, demo_worker_command=demo_worker)
+                application_command=application, worker_command=worker, demo_worker_command=demo_worker,
+                # Optional in protocol 1: append ["--session", WORKSPACE]; see docs/programmer_web.rst.
+                session_lock_command=hold)
 
 
 def add_arguments(parser):

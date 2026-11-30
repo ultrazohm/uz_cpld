@@ -24,6 +24,7 @@ from .helper import (DEFAULT_DIAMOND_PORT, SLOT_TEMPLATE, S3C_TEMPLATE, render_x
 from .usb import diamond_usb
 from .diamond import command as diamond_command, environment as diamond_environment
 from .release import ReleaseFirmware
+from cpld_toolchain.toolchain.locking import hardware_operation
 
 
 # UltraZohm: one FT4232, channel B for either physical CPLD chain.
@@ -374,6 +375,7 @@ def plan(root: Path, selection: Path | dict, cycle_name: str | None, chain: str,
     return cycle, output, builds, steps
 
 
+@hardware_operation
 def execute(root: Path, cycle: str, chain: str, programmer_backend: str, output: Path,
             builds, steps: list[Step], cable: str | None, serial: str | None,
             probe_index: int | None = None):

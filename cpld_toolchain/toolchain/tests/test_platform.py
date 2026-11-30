@@ -110,7 +110,7 @@ class WindowsDispatchTests(unittest.TestCase):
 
     def test_windows_usb_uses_vendor_driver_without_linux_sysfs(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(sys, 'platform', 'win32'), \
-                patch.object(usb.tempfile, 'gettempdir', return_value=tmp), \
+                patch.object(usb, 'lock_directory', return_value=Path(tmp)), \
                 patch.object(usb, 'diamond_interface') as inspect, \
                 patch.object(usb, 'LibUSB') as library:
             # Lock semantics are exercised separately on the actual host OS.

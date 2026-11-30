@@ -154,6 +154,23 @@ def handler(session):
 def serve(args):
     from . import describe
     session = Session(args.workspace or describe()['workspace'], args.demo)
+    from contextlib import nullcontext
+    from ..toolchain.buildsystem.model import BuildError
+    from ..toolchain.locking import session_lock
+    # Demo sessions never touch the workspace; real sessions exclude other UIs.
+    lock = nullcontext() if args.demo else session_lock(session.workspace)
+    try:
+        lock.__enter__()
+    except BuildError as exc:
+        print(f'Cannot open programmer: {exc}', file=sys.stderr)
+        return 3
+    try:
+        return _serve(args, session)
+    finally:
+        lock.__exit__(None, None, None)
+
+
+def _serve(args, session):
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(session))
     url = f'http://127.0.0.1:{server.server_port}'
     print(f'Programmer preview{" (DEMO)" if args.demo else ""}: {url}', flush=True)

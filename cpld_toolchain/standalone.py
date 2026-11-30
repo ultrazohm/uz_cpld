@@ -139,6 +139,9 @@ def main(argv=None):
     if args and args[0] == '--programmer-worker':
         from .programmer.worker import serve
         return serve()
+    if args and args[0] == '--programmer-hold':
+        from .programmer.hold import main as hold
+        return hold(args[1:])
     if args and args[0] == '--programmer-demo-worker':
         from .programmer_web.demo import operate
         from .programmer.worker import serve

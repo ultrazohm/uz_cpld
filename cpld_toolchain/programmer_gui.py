@@ -670,10 +670,21 @@ def main(argv=None, *, standalone=False):
             print(f'Programmer GUI runtime available (Tk {tk.TkVersion}).')
             return 0
         directory = args.workspace or (settings.user_directory('data') / 'workspace' if standalone else repository_root())
-        windows_dpi_awareness()
-        root = tk.Tk()
-        ProgrammerWindow(root, directory)
-        root.mainloop()
+        from .toolchain.buildsystem.model import BuildError
+        from .toolchain.locking import session_lock
+        try:
+            session = session_lock(directory)
+            session.__enter__()
+        except BuildError as exc:
+            print(f'Cannot open programmer GUI: {exc}', file=sys.stderr)
+            return 3
+        try:
+            windows_dpi_awareness()
+            root = tk.Tk()
+            ProgrammerWindow(root, directory)
+            root.mainloop()
+        finally:
+            session.__exit__(None, None, None)
         return 0
     except (ImportError, OSError, RuntimeError) as exc:
         print(f'Programmer GUI unavailable: {exc}. Install Python with Tk support (python3-tk on Ubuntu). '

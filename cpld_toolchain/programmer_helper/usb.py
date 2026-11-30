@@ -5,12 +5,11 @@ from contextlib import contextmanager, ExitStack
 import ctypes as C
 from ctypes.util import find_library
 from dataclasses import dataclass
-from cpld_toolchain.toolchain.locking import file_lock
+from cpld_toolchain.toolchain.locking import file_lock, lock_directory
 import os
 from pathlib import Path
 import signal
 import sys
-import tempfile
 
 from cpld_toolchain.toolchain.buildsystem.model import BuildError
 from .helper import DEFAULT_DIAMOND_PORT
@@ -139,7 +138,7 @@ def diamond_usb(port: int, *, serial=None):
     """Restore only the driver we detached, after the programmer has exited."""
     if not sys.platform.startswith('linux'):
         # Windows uses the vendor driver. Serialize access without Linux sysfs.
-        lock_path = Path(tempfile.gettempdir()) / 'uz-cpld-diamond-usb.lock'
+        lock_path = lock_directory() / 'uz-cpld-diamond-usb.lock'
         with ExitStack() as stack:
             try:
                 stack.enter_context(file_lock(lock_path))
@@ -154,7 +153,7 @@ def diamond_usb(port: int, *, serial=None):
     if port != DEFAULT_DIAMOND_PORT:
         raise BuildError(f'Automatic USB detachment is configured for FTUSB-{DEFAULT_DIAMOND_PORT}, '
                          f'interface {JTAG_INTERFACE}; update the port/interface constants for other wiring')
-    lock_path = Path(tempfile.gettempdir()) / (
+    lock_path = lock_directory() / (
         f'uz-cpld-ftdi-{interface.bus}-{interface.address}-{interface.number}.lock')
     with ExitStack() as stack:
         try:

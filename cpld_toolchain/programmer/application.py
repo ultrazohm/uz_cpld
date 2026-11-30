@@ -6,6 +6,7 @@ import tempfile
 
 from .. import workspace
 from ..toolchain.buildsystem.model import BuildError, read_toml
+from cpld_toolchain.toolchain.locking import hardware_operation
 
 
 def catalog(path):
@@ -36,6 +37,7 @@ def validate_assignments(info, selection, target=None):
                 raise BuildError(f'Choose a program for D{position} from the selected release.')
 
 
+@hardware_operation
 def scan(root, chain, backend, serial=None, cable=None, probe_index=None):
     from ..programmer_helper import program as p
     from ..programmer_helper.usb import diamond_usb

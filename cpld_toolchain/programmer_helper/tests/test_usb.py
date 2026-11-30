@@ -29,7 +29,7 @@ class USBTests(unittest.TestCase):
         self.mock_usb.attach.side_effect = self.restore_driver
         for p in [patch.object(usb, 'diamond_interface', return_value=self.interface),
                   patch.object(usb, 'LibUSB', return_value=self.mock_usb),
-                  patch.object(usb.tempfile, 'gettempdir', return_value=str(self.root))]:
+                  patch.object(usb, 'lock_directory', return_value=self.root)]:
             p.start()
             self.addCleanup(p.stop)
 

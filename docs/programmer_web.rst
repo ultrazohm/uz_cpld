@@ -58,6 +58,8 @@ these fields:
 * ``application_command``: argument array for the same application's CLI.
 * ``worker_command``: argument array for one real programmer operation.
 * ``demo_worker_command``: argument array for one simulated operation.
+* ``session_lock_command`` (optional): argument array that holds the workspace
+  session lock; see *Hardware and session locks*.
 
 Treat commands as argument arrays and spawn them without a shell. Do not append
 user text to a command string. Use ``command_cwd`` and the same installation for
@@ -142,14 +144,57 @@ The API owns selection validation, preparation, execution, probe locking and
 verification. The frontend uses ``prepare`` followed by one user confirmation
 and ``execute`` with the returned plan ID/checksum.
 
-For production, acquire the UltraZohm extension's shared hardware reservation
-before spawning ``scan``, ``identify``, ``execute`` or ``drivers``; hold it through
-worker exit, including verification and error handling. Block these actions
-while Debug/Flash or another hardware owner is active. Release the reservation
-in a finally block, not when the panel closes. An idle panel, firmware selection,
-loading, downloading or plan preparation must not reserve hardware. This testing
-extension serializes its own requests but does not coordinate with a separately
-installed UltraZohm extension or other VS Code windows.
+Hardware and session locks
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Locks are OS file locks (``flock`` on Linux, ``LockFileEx`` on Windows). The OS
+releases them when the owning process ends, so a crashed host never leaves a
+stale lock. Lock files live in the per-user data directory
+(``settings.user_directory('data') / 'locks'``; ``$XDG_DATA_HOME`` or
+``~/.local/share/uz_cpld/locks`` on Linux, ``%LOCALAPPDATA%\uz_cpld\locks`` on
+Windows, overridable with ``UZ_CPLD_DATA_DIR``). They never use ``TMP``/``TEMP``:
+the VS Code extension redirects temporary directories for its child processes,
+which would otherwise split the locks between processes started inside and
+outside VS Code.
+
+* ``uz-hardware.lock`` (exclusive, one byte): held by the package for each complete
+  ``scan``, ``identify``, programming (including verification and readback) and
+  driver setup, whichever client started it (CLI, Tk, browser, worker). The lock is
+  reentrant inside one process. Other UltraZohm tools, such as the extension's
+  Flash UZ and Debug, take the same file to exclude CPLD operations. The path is a
+  cross-repository contract: change it only together with the extension. Hosts
+  must **not** hold this lock around a worker: the worker takes it itself.
+* ``<workspace>/.programmer-session.lock``: one interactive programmer per
+  workspace. The Tk GUI and the browser server hold it for their lifetime
+  (demo sessions excepted). A host that cannot take OS locks starts
+  ``session_lock_command`` (from ``--describe``, optional in protocol 1) with
+  ``--session WORKSPACE`` appended, reads one JSON line (``{"locked": true}`` or
+  ``{"locked": false, "message": ...}`` with exit code 3), keeps the process
+  running while its view is open, and closes its stdin to release the lock.
+
+The extension additionally keeps its in-window reservations: tab hardware jobs
+are blocked while Debug/Flash is active and vice versa. An idle panel, firmware
+selection, loading, downloading or plan preparation does not reserve hardware.
+
+Host request filtering
+~~~~~~~~~~~~~~~~~~~~~~
+
+The frontend is installed from PyPI and is untrusted by the host. A production
+host forwards only known request types and actions, always sets ``workspace``
+itself, rejects ``program`` (it skips the reviewed plan) and ``drivers`` (driver
+setup needs an interactive terminal for elevation), and forwards ``execute`` only
+with a ``plan_id``/``review_sha256`` returned by ``prepare`` in the same session,
+after its own native confirmation.
+
+Versioning
+~~~~~~~~~~
+
+The extension accepts ``ultrazohm-cpld-user>=0.6.0.dev0,<1``. Raise the **major**
+version for any incompatible change to the CLI commands used by the extension
+(``doctor``, ``programmer_gui [--check]``, ``setup_drivers``,
+``programmer_web --describe``), the ``--describe`` fields, the host protocol, the
+worker protocol or the lock contract above. Compatible additions (new optional
+``--describe`` fields, new actions) keep the major version.
 
 Validation
 ----------

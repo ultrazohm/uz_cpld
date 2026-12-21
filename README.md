@@ -1,37 +1,70 @@
 # UltraZohm CPLD
 
-This repository contains the active CPLD program catalog, the standalone `cpld_vhdl_generator`, the shared [`xo2_library`](xo2_library/README.md), and Diamond and FOSS firmware toolchains. Vendor reference projects are under `archive/`.
+## Flash the CPLDs
 
-Programs live under `programs/<release_cycle>/<program>/`; `programs/releases.toml` selects the current cycle. Use `make release-new name=r2026_10 from=original` to copy a cycle and select it, or omit `from` for an empty cycle. See [release cycles](docs/releases.rst) for selection and cloning.
+### 1. Install uv (only once)
 
-**S3C controllers:** `s3c_power_on_debounce` is based on the December 2024 source (`6794ce2`); `s3c_rev6_beta` uses the October 2025 Rev06 sources and constraints from `2107cd5`, with one unused driver commented out for GHDL synthesis. Both use static safe-state signaling without a heartbeat. See [S3C provenance and scope](docs/s3c.rst) for exact revisions, differences, and validation limits.
+**Windows** – open PowerShell and run:
 
-Run `make` for available commands. Start with [the quick start](docs/quick-start.rst) for creating, simulating, and building a program; see [verification and limits](docs/validation.rst) before using a firmware export.
-
-Use VS Code's **Dev Containers: Reopen in Container** to build and start the development environment, or run `make image` to build the same image for manual use. Diamond is optional; startup reports whether it is found. See [environment setup](docs/environments.rst) for run commands and the optional Diamond mount.
-
-Build the full documentation with `make docs`, then open `docs/_build/html/index.html`. The [generator guide](docs/vhdl-generator.rst), [FOSS pipeline](docs/foss.rst), and [build reports](docs/builds.rst) describe the main workflows.
-
-Use `make init` to create `selection.toml`, `make scan` to read D-slot JTAG IDs, and `make program target=s3c|dslot` to program the selected target. After Diamond builds, `make programmer-project` generates both Lattice Programmer XCF files. See [programmer commands](docs/programmer.rst).
-
-`make usercodes` lists permanent program numbers; new programs and clones receive numbers automatically. `make identify target=s3c|dslot` reads the programmed firmware identity and silicon TraceID. Keep `programs/usercodes.json` with your source changes. FOSS programming uses the patched openFPGALoader included in the image; see [firmware identity](docs/firmware-identity.rst) for allocation, readback and native flasher setup.
-
-Use `make help` for a compact list of all commands grouped by tool.
-Use `make help command=ACTION` for required and optional arguments.
-For a clean clone, the usual workflow is:
-
-```sh
-make doctor
-make build-all
-make init
-# Edit selection.toml for your programs and release.
-make programmer-project
-make scan target=dslot
-make identify target=dslot
-make program target=dslot dry_run=1
-# After reviewing the selection: make program target=dslot
+```powershell
+winget install --id=astral-sh.uv -e
 ```
 
-Diamond is the default. `backend=foss` opts into FOSS for both firmware and
-programming; `build_backend` and `programmer_backend` override each part.
-See [the command reference](docs/commands.rst) for scope, previews, and runners.
+**Ubuntu** – open a terminal and run:
+
+```bash
+wget -qO- https://astral.sh/uv/install.sh | sh
+```
+
+Close the terminal and open a new one.
+
+### 2. Set up the USB driver (only once)
+
+Connect the UltraZohm programmer by USB.
+
+**Windows** – nothing to do yet, continue with step 3.
+
+**Ubuntu** – run this, then unplug the USB cable and plug it in again:
+
+```bash
+uvx --managed-python -p 3.12 ultrazohm-cpld-user@latest setup_drivers
+```
+
+### 3. Start the programmer
+
+Windows and Ubuntu:
+
+```
+uvx --managed-python -p 3.12 ultrazohm-cpld-user@latest programmer_gui
+```
+
+- **Windows, first time only:** click **Setup drivers** and accept the prompts.
+- Click **Download**.
+
+![Click Setup drivers (Windows, first time only), then Download](docs/images/flash/1-start.png)
+
+### 4. Download the firmware
+
+Tick **Include testing prereleases**, then click **Download & select**.
+
+![Tick the checkbox, then click Download & select](docs/images/flash/2-download.png)
+
+### 5. Flash
+
+1. Release: select `heartbeat_cvg`.
+2. S3C: select `s3c_heartbeat`.
+3. D1 to D5: select the program that matches the card in each slot. The picture is only an example.
+4. Switch the UltraZohm to S3C programming (**blue LED on**). Click **Program S3C**, then **Yes**.
+5. Switch the UltraZohm to D-slot programming (**green LED on**). Click **Program D-slots**, then **Yes**.
+
+Do not unplug anything while flashing.
+
+![Select the programs, then click Program S3C or Program D-slots](docs/images/flash/3-program.png)
+
+![Click Yes](docs/images/flash/4-confirm.png)
+
+Done when the window shows **Flash programmed, verified and identity readback confirmed.**
+
+---
+
+[User guide](docs/user/index.rst) · [Programs](docs/releases.rst) · [HDL development](docs/developer/hdl.rst) · [Toolchain development](docs/developer/toolchain.rst) · [License](LICENSE) ([scope](LICENSING.md), [third-party](THIRD_PARTY_NOTICES.txt))
